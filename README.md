@@ -54,6 +54,8 @@ src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicat
 
 接続状態はWindowsのBluetooth API(WinRT)の接続状態変更イベントで検知します。ポーリングはしません。ペアリングの有無ではなく、接続状態を見ます。
 
+画面の拡大率はディスプレイごとに扱います(PerMonitorV2)。拡大率が異なる複数のディスプレイでも、トレイメニューが正しく表示されます。バッジはプライマリ画面にのみ表示し、大きさは文字の実測サイズから決めるので、高DPIでも文字が切れません。
+
 ```text
 src/BtKeyboardIndicator/
   Bluetooth/   WinRTによる一覧取得と接続監視、状態ゲート

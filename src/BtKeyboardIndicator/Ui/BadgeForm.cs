@@ -14,7 +14,18 @@ public sealed class BadgeForm : Form, IIndicatorView
     private const int WS_EX_LAYERED = 0x80000;
     private const int WS_EX_NOACTIVATE = 0x08000000;
 
+    public const string BadgeText = "KB 接続中";
+    public const TextFormatFlags TextFlags =
+        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
+
     private AppConfig _config = AppConfig.Default;
+
+    // 固定サイズだと高DPIで文字が大きくなったときに切れるため、実測した文字サイズから決める。
+    public static Size MeasureBadgeSize(Font font, string text)
+    {
+        var textSize = TextRenderer.MeasureText(text, font, Size.Empty, TextFlags);
+        return new Size(textSize.Width + 24, textSize.Height + 12);
+    }
 
     public BadgeForm()
     {
@@ -22,9 +33,16 @@ public sealed class BadgeForm : Form, IIndicatorView
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(0, 120, 212);
-        Size = new Size(84, 26);
+        Size = MeasureBadgeSize(Font, BadgeText);
         Opacity = 0.85;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+    }
+
+    protected override void OnFontChanged(EventArgs e)
+    {
+        base.OnFontChanged(e);
+        Size = MeasureBadgeSize(Font, BadgeText);
+        if (Visible) ApplyPlacement(_config);
     }
 
     // Form.TopMostはShowWithoutActivationを無視してフォーカスを奪うことがあるため、拡張スタイルで最前面にする。
@@ -64,8 +82,7 @@ public sealed class BadgeForm : Form, IIndicatorView
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
-        TextRenderer.DrawText(e.Graphics, "KB 接続中", Font, ClientRectangle, Color.White,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(e.Graphics, BadgeText, Font, ClientRectangle, Color.White, TextFlags);
     }
 
     // この通知は別スレッドから来るため、UIスレッドへ戻して配置し直す。

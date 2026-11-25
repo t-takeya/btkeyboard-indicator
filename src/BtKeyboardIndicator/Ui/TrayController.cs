@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using BtKeyboardIndicator.Bluetooth;
+using BtKeyboardIndicator.Config;
 using BtKeyboardIndicator.Core;
 
 namespace BtKeyboardIndicator.Ui;
@@ -12,9 +13,26 @@ public sealed class TrayController : IIndicatorView, IDisposable
     private readonly Icon _connectedIcon = CreateIcon(Color.FromArgb(0, 120, 212));
     private readonly Icon _idleIcon = CreateIcon(Color.Gray);
 
+    private readonly Dictionary<BadgeCorner, ToolStripMenuItem> _cornerItems = new();
+    private BadgeCorner _corner = BadgeCorner.BottomRight;
+
     public event Action? PickKeyboardRequested;
     public event Action? ExitRequested;
     public event Action<bool>? StartupToggled;
+    public event Action<BadgeCorner>? CornerSelected;
+
+    internal IReadOnlyDictionary<BadgeCorner, ToolStripMenuItem> CornerItems => _cornerItems;
+
+    // 起動時に保存済みの設定を反映するための入口。ユーザー操作ではないのでイベントは発火しない。
+    public BadgeCorner Corner
+    {
+        get => _corner;
+        set
+        {
+            _corner = value;
+            foreach (var (corner, item) in _cornerItems) item.Checked = corner == value;
+        }
+    }
 
     public bool StartupEnabled
     {
@@ -26,6 +44,25 @@ public sealed class TrayController : IIndicatorView, IDisposable
     {
         var menu = new ContextMenuStrip();
         menu.Items.Add("キーボードを選び直す", null, (_, _) => PickKeyboardRequested?.Invoke());
+        var cornerMenu = new ToolStripMenuItem("バッジの位置");
+        foreach (var (corner, label) in new[]
+        {
+            (BadgeCorner.TopLeft, "左上"), (BadgeCorner.TopRight, "右上"),
+            (BadgeCorner.BottomLeft, "左下"), (BadgeCorner.BottomRight, "右下"),
+        })
+        {
+            var item = new ToolStripMenuItem(label);
+            item.Click += (_, _) =>
+            {
+                Corner = corner;
+                CornerSelected?.Invoke(corner);
+            };
+            _cornerItems[corner] = item;
+            cornerMenu.DropDownItems.Add(item);
+        }
+        menu.Items.Add(cornerMenu);
+        Corner = _corner;
+
         _startupItem = new ToolStripMenuItem("Windows起動時に自動で起動") { CheckOnClick = true };
         _startupItem.CheckedChanged += (_, _) => StartupToggled?.Invoke(_startupItem.Checked);
         menu.Items.Add(_startupItem);

@@ -30,6 +30,15 @@ static class Program
         var controller = new IndicatorController(
             watcher, new CompositeView(badge, tray), action => uiThreadAnchor.BeginInvoke(action));
 
+        tray.Corner = config.Corner;
+        tray.CornerSelected += corner =>
+        {
+            config = config with { Corner = corner };
+            badge.ApplyPlacement(config);
+            try { ConfigStore.Save(configPath, config); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "BtKeyboardIndicator"); }
+        };
+
         tray.StartupEnabled = StartupRegistration.IsEnabled();
         tray.StartupToggled += enabled =>
         {

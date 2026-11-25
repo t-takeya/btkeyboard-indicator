@@ -24,6 +24,7 @@ src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicat
 2. 以降は、キーボードの接続先を切り替えると、数秒以内にバッジとトレイアイコンが変わります。
 3. トレイアイコンの右クリックメニューから、次の操作ができます。
    - キーボードを選び直す
+   - バッジの位置を変える(左上、右上、左下、右下)
    - Windows起動時に自動で起動する(ON/OFF)
    - 終了
 
@@ -42,18 +43,18 @@ src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicat
 ```
 
 | 項目 | 説明 |
-|---|---|
+| --- | --- |
 | `DeviceId` | 監視するキーボードのID。通常は選択ダイアログが設定します。 |
-| `Corner` | バッジの位置。`TopLeft` / `TopRight` / `BottomLeft` / `BottomRight` |
+| `Corner` | バッジの位置。`TopLeft` / `TopRight` / `BottomLeft` / `BottomRight`。トレイメニューからも変更できます。 |
 | `Margin` | 画面端(作業領域)からの余白(px) |
 
-位置を変えるには、アプリを終了してから `Corner` を編集し、再起動してください。
+位置はトレイメニューから変更できます。余白(`Margin`)は、アプリを終了してからファイルを編集し、再起動してください。
 
 ## 仕組み
 
 接続状態はWindowsのBluetooth API(WinRT)の接続状態変更イベントで検知します。ポーリングはしません。ペアリングの有無ではなく、接続状態を見ます。
 
-```
+```text
 src/BtKeyboardIndicator/
   Bluetooth/   WinRTによる一覧取得と接続監視、状態ゲート
   Core/        接続状態から表示への制御
@@ -74,5 +75,4 @@ WinRT、バッジの見た目、トレイは実機での手動確認が前提で
 ## 既知の制限
 
 - 監視できるキーボードは1台のみです。
-- バッジは固定サイズ(84x26)のため、150%以上のDPIでは文字が切れることがあります。
 - タスクバーの移動や自動非表示を切り替えても、表示中のバッジは再配置されません(次に接続状態が変わると位置が更新されます)。

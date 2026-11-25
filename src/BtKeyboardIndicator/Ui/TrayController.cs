@@ -9,7 +9,7 @@ public sealed class TrayController : IIndicatorView, IDisposable
 {
     private readonly NotifyIcon _notifyIcon;
     private readonly ToolStripMenuItem _startupItem;
-    private readonly Icon _connectedIcon = CreateIcon(Color.FromArgb(34, 139, 34));
+    private readonly Icon _connectedIcon = CreateIcon(Color.FromArgb(0, 120, 212));
     private readonly Icon _idleIcon = CreateIcon(Color.Gray);
 
     public event Action? PickKeyboardRequested;

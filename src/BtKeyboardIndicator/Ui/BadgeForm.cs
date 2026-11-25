@@ -21,7 +21,7 @@ public sealed class BadgeForm : Form, IIndicatorView
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
-        BackColor = Color.FromArgb(34, 139, 34);
+        BackColor = Color.FromArgb(0, 120, 212);
         Size = new Size(84, 26);
         Opacity = 0.85;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;

@@ -1,0 +1,83 @@
+using System.Drawing;
+using BtKeyboardIndicator.Bluetooth;
+using BtKeyboardIndicator.Config;
+using BtKeyboardIndicator.Core;
+using Microsoft.Win32;
+
+namespace BtKeyboardIndicator.Ui;
+
+public sealed class BadgeForm : Form, IIndicatorView
+{
+    private const int WS_EX_TOPMOST = 0x8;
+    private const int WS_EX_TRANSPARENT = 0x20;
+    private const int WS_EX_TOOLWINDOW = 0x80;
+    private const int WS_EX_LAYERED = 0x80000;
+    private const int WS_EX_NOACTIVATE = 0x08000000;
+
+    private AppConfig _config = AppConfig.Default;
+
+    public BadgeForm()
+    {
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+        BackColor = Color.FromArgb(34, 139, 34);
+        Size = new Size(84, 26);
+        Opacity = 0.85;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+    }
+
+    // Form.TopMostはShowWithoutActivationを無視してフォーカスを奪うことがあるため、拡張スタイルで最前面にする。
+    // クリックとフォーカスを奪うと、背後の作業を妨げるため。
+    protected override bool ShowWithoutActivation => true;
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_LAYERED;
+            return cp;
+        }
+    }
+
+    public void ApplyPlacement(AppConfig config)
+    {
+        _config = config;
+        var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 720);
+        Location = BadgePlacement.Compute(workArea, Size, config.Corner, config.Margin);
+    }
+
+    public void ShowState(WatchState state)
+    {
+        if (state == WatchState.Connected)
+        {
+            ApplyPlacement(_config);
+            if (!Visible) Show();
+        }
+        else if (Visible)
+        {
+            Hide();
+        }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        TextRenderer.DrawText(e.Graphics, "KB 接続中", Font, ClientRectangle, Color.White,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+    }
+
+    // この通知は別スレッドから来るため、UIスレッドへ戻して配置し直す。
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        if (IsHandleCreated && !IsDisposed) BeginInvoke(() => ApplyPlacement(_config));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        base.Dispose(disposing);
+    }
+}
+

@@ -11,7 +11,7 @@ public class ConfigStoreTests : IDisposable
         if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
     }
 
-    private static readonly AppConfig Defaults = new(null, BadgeCorner.BottomRight, 12);
+    private static readonly AppConfig Defaults = new(null, BadgeCorner.BottomRight, 15);
 
     [Fact]
     public void Load_MissingFile_ReturnsDefaults()

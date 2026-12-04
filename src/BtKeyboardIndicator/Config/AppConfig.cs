@@ -7,7 +7,7 @@ public enum BadgeCorner { TopLeft, TopRight, BottomLeft, BottomRight }
 
 public record AppConfig(string? DeviceId, BadgeCorner Corner, int Margin)
 {
-    public static AppConfig Default { get; } = new(null, BadgeCorner.BottomRight, 12);
+    public static AppConfig Default { get; } = new(null, BadgeCorner.BottomRight, 15);
 }
 
 public static class ConfigStore

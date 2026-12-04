@@ -25,6 +25,7 @@ src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicat
 3. トレイアイコンの右クリックメニューから、次の操作ができます。
    - キーボードを選び直す
    - バッジの位置を変える(左上、右上、左下、右下)
+   - 画面端からの余白を変える(10px〜100px、10px刻み)
    - Windows起動時に自動で起動する(ON/OFF)
    - 終了
 
@@ -38,7 +39,7 @@ src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicat
 {
   "DeviceId": "BluetoothLE#...",
   "Corner": "BottomRight",
-  "Margin": 12
+  "Margin": 15
 }
 ```
 
@@ -46,9 +47,9 @@ src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicat
 | --- | --- |
 | `DeviceId` | 監視するキーボードのID。通常は選択ダイアログが設定します。 |
 | `Corner` | バッジの位置。`TopLeft` / `TopRight` / `BottomLeft` / `BottomRight`。トレイメニューからも変更できます。 |
-| `Margin` | 画面端(作業領域)からの余白(px) |
+| `Margin` | 画面端(作業領域)からの余白(px)。既定値は15。トレイメニューからも変更できます。 |
 
-位置はトレイメニューから変更できます。余白(`Margin`)は、アプリを終了してからファイルを編集し、再起動してください。
+位置と余白はトレイメニューから変更でき、すぐに反映されます。メニューの選択肢(10px刻み)に無い余白を使いたい場合は、アプリを終了してからファイルを編集し、再起動してください。その場合、メニューの余白にはチェックが付きません。
 
 ## 仕組み
 

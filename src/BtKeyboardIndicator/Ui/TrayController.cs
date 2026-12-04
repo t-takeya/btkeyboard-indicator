@@ -16,12 +16,18 @@ public sealed class TrayController : IIndicatorView, IDisposable
     private readonly Dictionary<BadgeCorner, ToolStripMenuItem> _cornerItems = new();
     private BadgeCorner _corner = BadgeCorner.BottomRight;
 
+    public static IReadOnlyList<int> MarginChoices { get; } = Enumerable.Range(1, 10).Select(i => i * 10).ToArray();
+    private readonly Dictionary<int, ToolStripMenuItem> _marginItems = new();
+    private int _margin = AppConfig.Default.Margin;
+
     public event Action? PickKeyboardRequested;
     public event Action? ExitRequested;
     public event Action<bool>? StartupToggled;
     public event Action<BadgeCorner>? CornerSelected;
+    public event Action<int>? MarginSelected;
 
     internal IReadOnlyDictionary<BadgeCorner, ToolStripMenuItem> CornerItems => _cornerItems;
+    internal IReadOnlyDictionary<int, ToolStripMenuItem> MarginItems => _marginItems;
 
     // 起動時に保存済みの設定を反映するための入口。ユーザー操作ではないのでイベントは発火しない。
     public BadgeCorner Corner
@@ -31,6 +37,17 @@ public sealed class TrayController : IIndicatorView, IDisposable
         {
             _corner = value;
             foreach (var (corner, item) in _cornerItems) item.Checked = corner == value;
+        }
+    }
+
+    // 手で編集した選択肢外の値も尊重するため、該当項目が無ければチェックを外すだけで値は変えない。
+    public int Margin
+    {
+        get => _margin;
+        set
+        {
+            _margin = value;
+            foreach (var (margin, item) in _marginItems) item.Checked = margin == value;
         }
     }
 
@@ -62,6 +79,21 @@ public sealed class TrayController : IIndicatorView, IDisposable
         }
         menu.Items.Add(cornerMenu);
         Corner = _corner;
+
+        var marginMenu = new ToolStripMenuItem("画面端からの余白");
+        foreach (var margin in MarginChoices)
+        {
+            var item = new ToolStripMenuItem($"{margin}px");
+            item.Click += (_, _) =>
+            {
+                Margin = margin;
+                MarginSelected?.Invoke(margin);
+            };
+            _marginItems[margin] = item;
+            marginMenu.DropDownItems.Add(item);
+        }
+        menu.Items.Add(marginMenu);
+        Margin = _margin;
 
         _startupItem = new ToolStripMenuItem("Windows起動時に自動で起動") { CheckOnClick = true };
         _startupItem.CheckedChanged += (_, _) => StartupToggled?.Invoke(_startupItem.Checked);

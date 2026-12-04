@@ -39,6 +39,15 @@ static class Program
             catch (Exception ex) { MessageBox.Show(ex.Message, "BtKeyboardIndicator"); }
         };
 
+        tray.Margin = config.Margin;
+        tray.MarginSelected += margin =>
+        {
+            config = config with { Margin = margin };
+            badge.ApplyPlacement(config);
+            try { ConfigStore.Save(configPath, config); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "BtKeyboardIndicator"); }
+        };
+
         tray.StartupEnabled = StartupRegistration.IsEnabled();
         tray.StartupToggled += enabled =>
         {

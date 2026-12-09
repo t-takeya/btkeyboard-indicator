@@ -9,14 +9,25 @@
 ## 動作環境
 
 - Windows 11
-- ビルドには .NET 8 SDK が必要です。
+- 実行には .NET 10 Desktop Runtime が必要です。
+- ビルドには .NET 10 SDK が必要です。
 
 ## ビルドと起動
 
 ```powershell
 dotnet build -c Release
-src\BtKeyboardIndicator\bin\Release\net8.0-windows10.0.19041.0\BtKeyboardIndicator.exe
+src\BtKeyboardIndicator\bin\Release\net10.0-windows10.0.19041.0\BtKeyboardIndicator.exe
 ```
+
+## インストーラーの作成
+
+管理者権限なしでユーザー領域(`%LOCALAPPDATA%\Programs`)に入るインストーラーを作成します。Inno Setup 6(`winget install JRSoftware.InnoSetup`)が必要です。
+
+```powershell
+pwsh installer\build-installer.ps1 -Version 1.0.0
+```
+
+`artifacts\BtKeyboardIndicator-Setup-<バージョン>.exe` が出力されます。スタートメニューへの登録とアンインストールに対応しています。設定ファイルはアンインストール後も残ります。
 
 ## 使い方
 

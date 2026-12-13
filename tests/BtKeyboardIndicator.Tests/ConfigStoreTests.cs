@@ -71,6 +71,34 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal(@"\\.\DISPLAY2", ConfigStore.Load(path).Display);
     }
 
+    // File.Replaceは失敗時にconfig.jsonが消え、一時ファイルだけが残ることがある。
+    [Fact]
+    public void Load_OnlyStagedFileRemains_RecoversIt()
+    {
+        var path = Path.Combine(_dir, "config.json");
+        var config = new AppConfig("dev1", BadgeCorner.TopLeft, 20);
+        ConfigStore.Save(path, config);
+        File.Move(path, path + ".tmp");
+
+        Assert.Equal(config, ConfigStore.Load(path));
+    }
+
+    [Fact]
+    public void Save_OnlyStagedFileRemains_DoesNotOverwriteIt()
+    {
+        var path = Path.Combine(_dir, "config.json");
+        ConfigStore.Save(path, Defaults);
+        File.Move(path, path + ".tmp");
+        var before = File.ReadAllText(path + ".tmp");
+
+        using var staged = new StreamReader(
+            new FileStream(path + ".tmp", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        ConfigStore.Save(path, Defaults with { Margin = 30 });
+
+        Assert.Equal(before, staged.ReadToEnd());
+        Assert.Equal(30, ConfigStore.Load(path).Margin);
+    }
+
     [Fact]
     public void Save_CreatesMissingDirectory()
     {

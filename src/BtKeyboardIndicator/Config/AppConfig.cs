@@ -22,13 +22,17 @@ public static class ConfigStore
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "BtKeyboardIndicator", "config.json");
 
+    private static string TempPath(string path) => path + ".tmp";
+
     public static AppConfig Load(string path)
     {
         // 常駐アプリなので、設定が壊れていても起動不能にならないよう既定値へ戻す。
         try
         {
-            if (!File.Exists(path)) return AppConfig.Default;
-            return JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), Options) ?? AppConfig.Default;
+            // 差し替えの失敗でconfig.jsonが消えた場合は、書き終えてある一時ファイルから復旧する。
+            var source = File.Exists(path) ? path : TempPath(path);
+            if (!File.Exists(source)) return AppConfig.Default;
+            return JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(source), Options) ?? AppConfig.Default;
         }
         catch (Exception)
         {
@@ -40,7 +44,9 @@ public static class ConfigStore
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         // 直接上書きすると中断時に壊れて次回が既定値になるため、書き終えた一時ファイルと差し替える。
-        var temp = path + ".tmp";
+        var temp = TempPath(path);
+        // 一時ファイルが唯一の設定になっている場合に、上書きで失わないようにする。
+        if (!File.Exists(path) && File.Exists(temp)) File.Move(temp, path);
         using (var stream = File.Create(temp))
         {
             JsonSerializer.Serialize(stream, config, Options);

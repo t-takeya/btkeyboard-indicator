@@ -55,6 +55,22 @@ public class ConfigStoreTests : IDisposable
         Assert.Equal(new AppConfig("dev1", BadgeCorner.TopLeft, 20), ConfigStore.Load(path));
     }
 
+    // 書き込み中断で壊れないよう、元のファイルは書き換えず丸ごと差し替える。
+    [Fact]
+    public void Save_ReplacesFileWithoutModifyingPreviousContent()
+    {
+        var path = Path.Combine(_dir, "config.json");
+        ConfigStore.Save(path, Defaults);
+        var before = File.ReadAllText(path);
+
+        using var previous = new StreamReader(
+            new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        ConfigStore.Save(path, Defaults with { Display = @"\\.\DISPLAY2" });
+
+        Assert.Equal(before, previous.ReadToEnd());
+        Assert.Equal(@"\\.\DISPLAY2", ConfigStore.Load(path).Display);
+    }
+
     [Fact]
     public void Save_CreatesMissingDirectory()
     {

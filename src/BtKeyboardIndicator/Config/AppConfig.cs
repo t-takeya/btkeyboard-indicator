@@ -39,6 +39,16 @@ public static class ConfigStore
     public static void Save(string path, AppConfig config)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(config, Options));
+        // 直接上書きすると中断時に壊れて次回が既定値になるため、書き終えた一時ファイルと差し替える。
+        var temp = path + ".tmp";
+        using (var stream = File.Create(temp))
+        {
+            JsonSerializer.Serialize(stream, config, Options);
+            // 電源断で中身が空のまま差し替わらないよう、先にディスクへ書き切る。
+            stream.Flush(flushToDisk: true);
+        }
+        // File.Moveは読み取り中のファイル(ウイルス対策など)を差し替えられないため、既存があればReplaceを使う。
+        if (File.Exists(path)) File.Replace(temp, path, destinationBackupFileName: null);
+        else File.Move(temp, path);
     }
 }

@@ -48,6 +48,15 @@ static class Program
             catch (Exception ex) { MessageBox.Show(ex.Message, "BtKeyboardIndicator"); }
         };
 
+        tray.Display = config.Display;
+        tray.DisplaySelected += display =>
+        {
+            config = config with { Display = display };
+            badge.ApplyPlacement(config);
+            try { ConfigStore.Save(configPath, config); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "BtKeyboardIndicator"); }
+        };
+
         tray.StartupEnabled = StartupRegistration.IsEnabled();
         tray.StartupToggled += enabled =>
         {

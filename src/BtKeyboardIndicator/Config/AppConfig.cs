@@ -5,7 +5,7 @@ namespace BtKeyboardIndicator.Config;
 
 public enum BadgeCorner { TopLeft, TopRight, BottomLeft, BottomRight }
 
-public record AppConfig(string? DeviceId, BadgeCorner Corner, int Margin)
+public record AppConfig(string? DeviceId, BadgeCorner Corner, int Margin, string? Display = null)
 {
     public static AppConfig Default { get; } = new(null, BadgeCorner.BottomRight, 15);
 }

@@ -20,6 +20,12 @@ public sealed class TrayController : IIndicatorView, IDisposable
     private readonly Dictionary<int, ToolStripMenuItem> _marginItems = new();
     private int _margin = AppConfig.Default.Margin;
 
+    private readonly Func<IReadOnlyList<DisplayInfo>> _displays;
+    private readonly ToolStripMenuItem _displayMenu = new("表示先ディスプレイ");
+    private readonly Dictionary<string, ToolStripMenuItem> _displayItems = new();
+    private string? _display;
+
+    public event Action<string?>? DisplaySelected;
     public event Action? PickKeyboardRequested;
     public event Action? ExitRequested;
     public event Action<bool>? StartupToggled;
@@ -51,14 +57,58 @@ public sealed class TrayController : IIndicatorView, IDisposable
         }
     }
 
+    internal IReadOnlyDictionary<string, ToolStripMenuItem> DisplayItems => _displayItems;
+
+    public string? Display
+    {
+        get => _display;
+        set
+        {
+            _display = value;
+            CheckDisplay(_displays());
+        }
+    }
+
+    // 画面の抜き差しで候補が変わるため、項目は使い回さず作り直す。
+    internal void RefreshDisplays()
+    {
+        var displays = _displays();
+        var old = _displayMenu.DropDownItems.Cast<ToolStripItem>().ToArray();
+        _displayMenu.DropDownItems.Clear();
+        foreach (var item in old) item.Dispose();
+        _displayItems.Clear();
+
+        foreach (var display in displays)
+        {
+            var item = new ToolStripMenuItem(DisplaySelection.Label(display));
+            item.Click += (_, _) =>
+            {
+                // メインは名前で固定せず、後でメインが切り替わっても追従させる。
+                var selected = display.IsPrimary ? null : display.DeviceName;
+                Display = selected;
+                DisplaySelected?.Invoke(selected);
+            };
+            _displayItems[display.DeviceName] = item;
+            _displayMenu.DropDownItems.Add(item);
+        }
+        CheckDisplay(displays);
+    }
+
+    private void CheckDisplay(IReadOnlyList<DisplayInfo> displays)
+    {
+        var shown = DisplaySelection.Resolve(displays, _display)?.DeviceName;
+        foreach (var (name, item) in _displayItems) item.Checked = name == shown;
+    }
+
     public bool StartupEnabled
     {
         get => _startupItem.Checked;
         set => _startupItem.Checked = value;
     }
 
-    public TrayController()
+    public TrayController(Func<IReadOnlyList<DisplayInfo>>? displays = null)
     {
+        _displays = displays ?? DisplaySelection.Current;
         var menu = new ContextMenuStrip();
         menu.Items.Add("キーボードを選び直す", null, (_, _) => PickKeyboardRequested?.Invoke());
         var cornerMenu = new ToolStripMenuItem("バッジの位置");
@@ -94,6 +144,11 @@ public sealed class TrayController : IIndicatorView, IDisposable
         }
         menu.Items.Add(marginMenu);
         Margin = _margin;
+
+        // 子項目が無いサブメニューは開けずDropDownOpeningが起きないので、ここでも一度作る。
+        _displayMenu.DropDownOpening += (_, _) => RefreshDisplays();
+        RefreshDisplays();
+        menu.Items.Add(_displayMenu);
 
         _startupItem = new ToolStripMenuItem("Windows起動時に自動で起動") { CheckOnClick = true };
         _startupItem.CheckedChanged += (_, _) => StartupToggled?.Invoke(_startupItem.Checked);

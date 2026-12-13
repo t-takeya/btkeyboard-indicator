@@ -38,6 +38,24 @@ public class ConfigStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveThenLoad_RoundTripsDisplay()
+    {
+        var path = Path.Combine(_dir, "config.json");
+        var config = Defaults with { Display = @"\\.\DISPLAY2" };
+        ConfigStore.Save(path, config);
+        Assert.Equal(config, ConfigStore.Load(path));
+    }
+
+    [Fact]
+    public void Load_ConfigWithoutDisplay_ReadsAsNull()
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, """{"DeviceId":"dev1","Corner":"TopLeft","Margin":20}""");
+        Assert.Equal(new AppConfig("dev1", BadgeCorner.TopLeft, 20), ConfigStore.Load(path));
+    }
+
+    [Fact]
     public void Save_CreatesMissingDirectory()
     {
         var path = Path.Combine(_dir, "a", "b", "config.json");

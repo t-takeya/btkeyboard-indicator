@@ -62,7 +62,10 @@ public sealed class BadgeForm : Form, IIndicatorView
     public void ApplyPlacement(AppConfig config)
     {
         _config = config;
-        var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 720);
+        // 画面移動時にWindowsの推奨サイズで上書きされるため、置く前に測り直す。
+        Size = MeasureBadgeSize(Font, BadgeText);
+        var workArea = DisplaySelection.Resolve(DisplaySelection.Current(), config.Display)?.WorkingArea
+            ?? new Rectangle(0, 0, 1280, 720);
         Location = BadgePlacement.Compute(workArea, Size, config.Corner, config.Margin);
     }
 
@@ -71,12 +74,24 @@ public sealed class BadgeForm : Form, IIndicatorView
         if (state == WatchState.Connected)
         {
             ApplyPlacement(_config);
-            if (!Visible) Show();
+            if (!Visible)
+            {
+                Show();
+                // 表示して初めて移動先の拡大率が反映されることがあるため、確定したサイズで置き直す。
+                ApplyPlacement(_config);
+            }
         }
         else if (Visible)
         {
             Hide();
         }
+    }
+
+    // 拡大率の違う画面へ移るとWindowsの推奨位置が適用され四隅からずれるため、その後で置き直す。
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        if (IsHandleCreated && !IsDisposed) BeginInvoke(() => ApplyPlacement(_config));
     }
 
     protected override void OnPaint(PaintEventArgs e)

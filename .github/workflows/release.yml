@@ -1,0 +1,101 @@
+name: release
+
+# v で始まるタグ(例: v1.2.0)を push すると、ビルドとテストを行い、
+# 通ったらインストーラーを作って GitHub Releases に置きます。
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore BtKeyboardIndicator.sln
+
+      - name: Build
+        run: dotnet build BtKeyboardIndicator.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test BtKeyboardIndicator.sln -c Release --no-build --logger "console;verbosity=normal"
+
+  release:
+    needs: build-test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Read version from tag
+        id: version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          # タグはスクリプトに埋め込まず、環境変数で受け取る
+          $tag = $env:RELEASE_TAG
+          if ($tag -cnotmatch '^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$') {
+            throw "タグ '$tag' は v1.2.3 または v1.2.3-beta.1 の形にしてください"
+          }
+          $version = $Matches[1]
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$($version.Contains('-').ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: ./installer/build-installer.ps1 -Version $env:RELEASE_VERSION
+
+      - name: Publish to GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $installer = "artifacts/BtKeyboardIndicator-Setup-$env:RELEASE_VERSION.exe"
+          if (-not (Test-Path $installer)) { throw "$installer がありません" }
+
+          # 実行中にタグが別のコミットへ付け替えられていたら、公開しない
+          $remote = git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
+          $tagCommit = ($remote | Select-Object -Last 1) -split '\s+' | Select-Object -First 1
+          if ($tagCommit -ne $env:GITHUB_SHA) {
+            throw "タグ $tag が、テストしたコミット $env:GITHUB_SHA を指していません"
+          }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # 同じタグで再実行したときは、インストーラーだけ差し替える
+            gh release upload $tag $installer --clobber
+          } else {
+            $releaseArgs = @($tag, $installer, "--title", "BtKeyboardIndicator $tag", "--generate-notes", "--verify-tag")
+            if ($env:RELEASE_PRERELEASE -eq "true") { $releaseArgs += "--prerelease" }
+            gh release create @releaseArgs
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Release の作成に失敗しました" }

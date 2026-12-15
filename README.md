@@ -31,7 +31,9 @@ pwsh installer\build-installer.ps1 -Version 1.0.0
 
 ## リリース(GitHub Actions)
 
-`v` で始まるタグを push すると、GitHub Actions がビルドとテストを行い、通ったらインストーラーを作って GitHub Releases に置きます。
+`main` への push と pull request では、GitHub Actions がビルドとテストだけを行います。
+
+`v` で始まるタグを push すると、ビルドとテストが通ったときに、インストーラーを作って GitHub Releases に置きます。
 
 ```powershell
 git tag v1.0.0

@@ -29,6 +29,20 @@ pwsh installer\build-installer.ps1 -Version 1.0.0
 
 `artifacts\BtKeyboardIndicator-Setup-<バージョン>.exe` が出力されます。スタートメニューへの登録とアンインストールに対応しています。設定ファイルはアンインストール後も残ります。
 
+## リリース(GitHub Actions)
+
+`v` で始まるタグを push すると、GitHub Actions がビルドとテストを行い、通ったらインストーラーを作って GitHub Releases に置きます。
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+- タグは `v1.2.3` の形にします。`v1.2.3-beta.1` のようにハイフンを付けるとプレリリースになります。
+- タグの数字が、インストーラーのファイル名、インストーラーのバージョン、exe のバージョンになります。
+- テストが失敗した場合は、Release は作られません。
+- ワークフローは `.github/workflows/release.yml` にあります。
+
 ## 使い方
 
 1. 初回起動時に、ペアリング済みキーボードの一覧が表示されます。監視する1台を選んで OK を押します。選択は保存されます。

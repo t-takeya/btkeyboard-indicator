@@ -18,6 +18,29 @@ public class DisplaySelectionTests
         => Assert.Equal(Main, DisplaySelection.Resolve([Main], Sub.DeviceName));
 
     [Fact]
+    public void Resolve_SavedMonitorId_FollowsMonitorEvenWhenDeviceNumbersSwap()
+    {
+        var mainWithId = Main with { MonitorId = "id-main" };
+        var subWithId = Sub with { MonitorId = "id-sub" };
+        // 起動順で番号が入れ替わった状態。
+        var swappedMain = mainWithId with { DeviceName = @"\\.\DISPLAY2" };
+        var swappedSub = subWithId with { DeviceName = @"\\.\DISPLAY1" };
+
+        Assert.Equal(swappedSub, DisplaySelection.Resolve([swappedMain, swappedSub], subWithId.Key));
+    }
+
+    [Fact]
+    public void Resolve_LegacyDeviceName_StillMatchesByDeviceName()
+        => Assert.Equal(Sub.DeviceName, DisplaySelection.Resolve([Main with { MonitorId = "id-main" }, Sub with { MonitorId = "id-sub" }], Sub.DeviceName)?.DeviceName);
+
+    [Fact]
+    public void Key_FallsBackToDeviceNameWithoutMonitorId()
+    {
+        Assert.Equal(Sub.DeviceName, Sub.Key);
+        Assert.Equal("id-sub", (Sub with { MonitorId = "id-sub" }).Key);
+    }
+
+    [Fact]
     public void Resolve_NotSaved_ReturnsPrimary()
         => Assert.Equal(Main, DisplaySelection.Resolve([Sub, Main], null));
 

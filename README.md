@@ -24,7 +24,7 @@ src\BtKeyboardIndicator\bin\Release\net10.0-windows10.0.19041.0\BtKeyboardIndica
 管理者権限なしでユーザー領域(`%LOCALAPPDATA%\Programs`)に入るインストーラーを作成します。Inno Setup 6(`winget install JRSoftware.InnoSetup`)が必要です。
 
 ```powershell
-pwsh installer\build-installer.ps1 -Version 1.0.0
+pwsh installer\build-installer.ps1 -Version 1.1.0
 ```
 
 `artifacts\BtKeyboardIndicator-Setup-<バージョン>.exe` が出力されます。スタートメニューへの登録とアンインストールに対応しています。設定ファイルはアンインストール後も残ります。
@@ -36,8 +36,8 @@ pwsh installer\build-installer.ps1 -Version 1.0.0
 `v` で始まるタグを push すると、ビルドとテストが通ったときに、インストーラーを作って GitHub Releases に置きます。
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 - タグは `v1.2.3` の形にします。`v1.2.3-beta.1` のようにハイフンを付けるとプレリリースになります。
@@ -77,7 +77,7 @@ git push origin v1.0.0
 | `DeviceId` | 監視するキーボードのID。通常は選択ダイアログが設定します。 |
 | `Corner` | バッジの位置。`TopLeft` / `TopRight` / `BottomLeft` / `BottomRight`。トレイメニューからも変更できます。 |
 | `Margin` | 画面端(作業領域)からの余白(px)。既定値は15。トレイメニューからも変更できます。 |
-| `Display` | バッジを表示する画面のデバイス名(例: `\\.\DISPLAY2`)。`null` はメイン画面。通常はトレイメニューから設定します。 |
+| `Display` | バッジを表示する画面を示すモニター固有ID(例: `\\?\DISPLAY#DEL4123#...`)。`null` はメイン画面。通常はトレイメニューから設定します。IDが取得できない画面と、同型番で見分けがつかない画面はデバイス名(例: `\\.\DISPLAY2`)で記憶します。旧版が保存したデバイス名もそのまま読めます。 |
 
 表示先に選んだ画面が外れている間はメイン画面に表示し、つなぎ直すと戻ります。メニューの番号は、Windowsの「ディスプレイ設定」の番号と一致しないことがあります。解像度と「メイン」の表記で見分けてください。
 

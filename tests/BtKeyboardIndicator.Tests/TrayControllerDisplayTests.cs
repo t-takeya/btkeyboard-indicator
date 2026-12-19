@@ -33,6 +33,20 @@ public class TrayControllerDisplayTests
     }
 
     [Fact]
+    public void ClickingSubWithMonitorId_RaisesMonitorId()
+    {
+        var sub = Sub with { MonitorId = "id-sub" };
+        using var tray = new TrayController(() => [Main, sub]);
+        string? selected = null;
+        tray.DisplaySelected += d => selected = d;
+
+        tray.DisplayItems[sub.DeviceName].PerformClick();
+
+        Assert.Equal("id-sub", selected);
+        Assert.Equal(new[] { sub.DeviceName }, Checked(tray));
+    }
+
+    [Fact]
     public void SettingProperty_UpdatesChecksWithoutRaisingEvent()
     {
         using var tray = new TrayController(() => [Main, Sub]);

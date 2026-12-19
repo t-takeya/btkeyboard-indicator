@@ -84,7 +84,7 @@ public sealed class TrayController : IIndicatorView, IDisposable
             item.Click += (_, _) =>
             {
                 // メインは名前で固定せず、後でメインが切り替わっても追従させる。
-                var selected = display.IsPrimary ? null : display.DeviceName;
+                var selected = display.IsPrimary ? null : display.Key;
                 Display = selected;
                 DisplaySelected?.Invoke(selected);
             };
